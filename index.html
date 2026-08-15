@@ -1,0 +1,1697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>A Special Story for You</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: #2b080c;
+      font-family: 'Georgia', 'Times New Roman', serif;
+      color: #fff3e6;
+    }
+    #app-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #1a0306;
+    }
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      touch-action: none;
+    }
+    .ui-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px;
+    }
+    .interactive {
+      pointer-events: auto;
+    }
+
+    /* Sound Start Prompt Overlay */
+    #start-screen {
+      position: absolute;
+      z-index: 100;
+      width: 100%;
+      height: 100%;
+      background: rgba(43, 8, 12, 0.95);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 30px;
+      cursor: pointer;
+      transition: opacity 0.8s ease;
+    }
+    #start-screen h1 {
+      font-size: 2.2rem;
+      color: #ffb3c1;
+      margin-bottom: 15px;
+      font-weight: normal;
+      letter-spacing: 1px;
+      text-shadow: 0 0 10px rgba(230, 57, 70, 0.5);
+    }
+    #start-screen p {
+      font-size: 1.1rem;
+      color: #ffe5ec;
+      margin-bottom: 30px;
+      opacity: 0.85;
+    }
+    .btn-start {
+      background: linear-gradient(135deg, #e63946, #b7094c);
+      color: #fff;
+      border: none;
+      padding: 16px 36px;
+      font-size: 1.2rem;
+      border-radius: 50px;
+      box-shadow: 0 10px 25px rgba(230, 57, 70, 0.4);
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .btn-start:active {
+      transform: scale(0.95);
+    }
+
+    /* Subtitles / Scene Text Overlay */
+    .scene-text-box {
+      position: absolute;
+      bottom: 12%;
+      width: 88%;
+      max-width: 500px;
+      text-align: center;
+      background: rgba(43, 8, 12, 0.75);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 179, 193, 0.3);
+      padding: 20px 24px;
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 1s ease, transform 1s ease;
+    }
+    .scene-text-box.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .scene-text-box p {
+      font-size: 1.25rem;
+      line-height: 1.6;
+      color: #fff0f3;
+      font-style: italic;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.6);
+    }
+
+    /* Interactive Overlay Hints */
+    .tap-hint {
+      position: absolute;
+      top: 22%;
+      width: 100%;
+      text-align: center;
+      font-size: 1.4rem;
+      color: #ffe5ec;
+      text-shadow: 0 0 12px rgba(230, 57, 70, 0.8), 0 2px 5px rgba(0,0,0,0.8);
+      opacity: 0;
+      transition: opacity 0.8s ease;
+      letter-spacing: 0.5px;
+    }
+    .tap-hint.visible {
+      opacity: 1;
+    }
+
+    /* Physical Letter Component */
+    .letter-modal {
+      position: absolute;
+      width: 90%;
+      max-width: 440px;
+      height: 75%;
+      max-height: 580px;
+      background: #fff0f3;
+      background-image: radial-gradient(#ffe5ec 15%, transparent 16%);
+      background-size: 20px 20px;
+      border-radius: 16px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.6), inset 0 0 60px rgba(230, 57, 70, 0.08);
+      border: 2px solid #ffb3c1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 28px 24px;
+      opacity: 0;
+      transform: scale(0.85) translateY(30px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+      pointer-events: none;
+      z-index: 20;
+    }
+    .letter-modal.visible {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+      pointer-events: auto;
+    }
+    .letter-header {
+      font-size: 0.9rem;
+      color: #b7094c;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      text-align: right;
+      border-bottom: 1px solid #ffccd5;
+      padding-bottom: 8px;
+    }
+    .letter-body {
+      flex: 1;
+      margin: 20px 0;
+      overflow-y: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    .letter-body p {
+      font-size: 1.25rem;
+      line-height: 1.7;
+      color: #4a0404;
+      white-space: pre-line;
+      font-family: 'Georgia', serif;
+    }
+    .letter-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid #ffccd5;
+      padding-top: 14px;
+    }
+    .letter-btn {
+      background: #ffb3c1;
+      color: #590d22;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 25px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 4px 10px rgba(183, 9, 76, 0.15);
+    }
+    .letter-btn:active {
+      transform: scale(0.95);
+    }
+    .letter-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    .letter-btn.primary {
+      background: linear-gradient(135deg, #e63946, #c9184a);
+      color: #fff;
+      box-shadow: 0 4px 15px rgba(230, 57, 70, 0.35);
+    }
+    .page-indicator {
+      font-size: 0.9rem;
+      color: #800f2f;
+      font-weight: 500;
+    }
+
+    /* Proposal Choice Container */
+    .proposal-container {
+      position: absolute;
+      bottom: 8%;
+      width: 90%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      z-index: 30;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.8s ease, transform 0.8s ease;
+      pointer-events: none;
+    }
+    .proposal-container.visible {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+    .proposal-btn {
+      background: linear-gradient(135deg, rgba(255, 240, 243, 0.95), rgba(255, 204, 213, 0.95));
+      border: 1px solid #ffb3c1;
+      color: #590d22;
+      padding: 14px 20px;
+      border-radius: 30px;
+      font-size: 1.15rem;
+      font-weight: 600;
+      text-align: center;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+      cursor: pointer;
+      transition: transform 0.2s, background 0.2s, box-shadow 0.2s;
+    }
+    .proposal-btn:hover, .proposal-btn:active {
+      background: #fff;
+      transform: scale(1.02);
+      box-shadow: 0 10px 25px rgba(230, 57, 70, 0.4);
+    }
+    #btn-no {
+      position: relative;
+      background: rgba(89, 13, 34, 0.85);
+      color: #ffccd5;
+      border: 1px solid rgba(255, 179, 193, 0.4);
+      transition: left 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275), top 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    /* Final Card Overlay */
+    .final-card-modal {
+      position: absolute;
+      width: 88%;
+      max-width: 460px;
+      background: rgba(43, 8, 12, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 2px solid #ffb3c1;
+      border-radius: 24px;
+      padding: 32px 24px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+      text-align: center;
+      opacity: 0;
+      transform: scale(0.9);
+      transition: opacity 1s ease, transform 1s ease;
+      pointer-events: none;
+      z-index: 25;
+    }
+    .final-card-modal.visible {
+      opacity: 1;
+      transform: scale(1);
+      pointer-events: auto;
+    }
+    .final-card-modal p {
+      font-size: 1.15rem;
+      line-height: 1.7;
+      color: #ffe5ec;
+      margin-bottom: 24px;
+    }
+    .final-card-modal .highlight {
+      font-size: 1.3rem;
+      color: #ffb3c1;
+      font-weight: bold;
+    }
+
+    /* Screen Reader & Audio Unlock */
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0,0,0,0);
+      border: 0;
+    }
+  </style>
+</head>
+<body>
+
+<div id="app-container">
+  <canvas id="canvas"></canvas>
+
+  <div id="start-screen" class="interactive" onclick="startExperience()">
+    <h1>A Romantic Tale</h1>
+    <p>Tap anywhere to open the story ❤️</p>
+    <button class="btn-start">Begin Experience</button>
+  </div>
+
+  <div class="ui-overlay">
+    <div id="tap-hint" class="tap-hint">Tap the heart 3 times ❤️</div>
+
+    <div id="scene-text-box" class="scene-text-box">
+      <p id="scene-text"></p>
+    </div>
+
+    <div id="letter-modal" class="letter-modal">
+      <div class="letter-header" id="letter-header">Page 1 of 9</div>
+      <div class="letter-body">
+        <p id="letter-content"></p>
+      </div>
+      <div class="letter-footer">
+        <button id="btn-prev" class="letter-btn" onclick="prevLetterPage()">Previous</button>
+        <span class="page-indicator" id="page-num">1 / 9</span>
+        <button id="btn-next" class="letter-btn primary" onclick="nextLetterPage()">Next</button>
+      </div>
+    </div>
+
+    <div id="proposal-container" class="proposal-container">
+      <div class="proposal-btn interactive" onclick="selectProposal(1)">You are mine ❤️</div>
+      <div class="proposal-btn interactive" onclick="selectProposal(2)">I love you 💗</div>
+      <div class="proposal-btn interactive" onclick="selectProposal(3)">I am yours 🌹</div>
+      <div id="btn-no" class="proposal-btn interactive">No</div>
+    </div>
+
+    <div id="final-card-modal" class="final-card-modal">
+      <p>"Jo bhi kahogi i will agree on it not I am forcing you for anything. But ab jo tha wo sbb bol diya hu. Please bss ise ho ske to hide rkhna usme hi dono ko better hoga. Baaki tmhri choice love you dearest....."</p>
+      <p class="highlight">Take your time.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ==========================================================================
+   AUDIO SYNTHESIZER ENGINE (WEB AUDIO API - NO EXTERNAL AUDIO FILES)
+   ========================================================================== */
+class SoundEngine {
+  constructor() {
+    this.ctx = null;
+    this.isMuted = false;
+    this.bgmNode = null;
+    this.bgmGain = null;
+    this.currentTrack = null;
+  }
+
+  init() {
+    if (this.ctx) return;
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    this.ctx = new AudioContext();
+    this.masterGain = this.ctx.createGain();
+    this.masterGain.gain.setValueAtTime(0.8, this.ctx.currentTime);
+    this.masterGain.connect(this.ctx.destination);
+  }
+
+  playTone(freq, type = 'sine', duration = 0.5, startGain = 0.3, endGain = 0.001) {
+    if (!this.ctx) return;
+    try {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+      gain.gain.setValueAtTime(startGain, this.ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(endGain, this.ctx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start();
+      osc.stop(this.ctx.currentTime + duration);
+    } catch (e) {}
+  }
+
+  playDoorbell() {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    // Ding
+    const osc1 = this.ctx.createOscillator();
+    const g1 = this.ctx.createGain();
+    osc1.type = 'sine';
+    osc1.frequency.setValueAtTime(659.25, now); // E5
+    g1.gain.setValueAtTime(0.4, now);
+    g1.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
+    osc1.connect(g1);
+    g1.connect(this.masterGain);
+    osc1.start(now);
+    osc1.stop(now + 1.2);
+
+    // Dong
+    const osc2 = this.ctx.createOscillator();
+    const g2 = this.ctx.createGain();
+    osc2.type = 'sine';
+    osc2.frequency.setValueAtTime(523.25, now + 0.35); // C5
+    g2.gain.setValueAtTime(0.4, now + 0.35);
+    g2.gain.exponentialRampToValueAtTime(0.001, now + 1.8);
+    osc2.connect(g2);
+    g2.connect(this.masterGain);
+    osc2.start(now + 0.35);
+    osc2.stop(now + 1.8);
+  }
+
+  playHeartbeat() {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    // Lub-dub low frequency thumps
+    [0, 0.18].forEach((delay, idx) => {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(idx === 0 ? 60 : 50, now + delay);
+      osc.frequency.exponentialRampToValueAtTime(30, now + delay + 0.15);
+      g.gain.setValueAtTime(0.6, now + delay);
+      g.gain.exponentialRampToValueAtTime(0.01, now + delay + 0.15);
+      osc.connect(g);
+      g.connect(this.masterGain);
+      osc.start(now + delay);
+      osc.stop(now + delay + 0.15);
+    });
+  }
+
+  playHeartBurst() {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    // Arpeggiated shimmer
+    const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51, 1567.98];
+    notes.forEach((freq, i) => {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now + i * 0.08);
+      g.gain.setValueAtTime(0.2, now + i * 0.08);
+      g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 1.5);
+      osc.connect(g);
+      g.connect(this.masterGain);
+      osc.start(now + i * 0.08);
+      osc.stop(now + i * 0.08 + 1.5);
+    });
+  }
+
+  playPaperRustle() {
+    if (!this.ctx) return;
+    // Soft filtered white noise sweep
+    const bufferSize = this.ctx.sampleRate * 0.2;
+    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 1200;
+    filter.Q.value = 1.5;
+
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.15, this.ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.2);
+
+    noise.connect(filter);
+    filter.connect(g);
+    g.connect(this.masterGain);
+    noise.start();
+  }
+
+  playPrankJingle() {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const notes = [400, 350, 300, 550];
+    notes.forEach((freq, i) => {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + i * 0.1);
+      g.gain.setValueAtTime(0.25, now + i * 0.1);
+      g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.1 + 0.25);
+      osc.connect(g);
+      g.connect(this.masterGain);
+      osc.start(now + i * 0.1);
+      osc.stop(now + i * 0.1 + 0.25);
+    });
+  }
+
+  startAmbientMusic() {
+    if (!this.ctx || this.bgmNode) return;
+    // Warm ambient chords using multiple oscillators
+    const chordFreqs = [130.81, 164.81, 196.00, 246.94]; // C3, E3, G3, B3
+    this.bgmGain = this.ctx.createGain();
+    this.bgmGain.gain.setValueAtTime(0.05, this.ctx.currentTime);
+
+    chordFreqs.forEach(freq => {
+      const osc = this.ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+
+      // Subtle LFO modulation for warmth
+      const lfo = this.ctx.createOscillator();
+      lfo.frequency.setValueAtTime(0.2, this.ctx.currentTime);
+      const lfoGain = this.ctx.createGain();
+      lfoGain.gain.setValueAtTime(1.5, this.ctx.currentTime);
+      lfo.connect(lfoGain);
+      lfoGain.connect(osc.frequency);
+      lfo.start();
+
+      osc.connect(this.bgmGain);
+      osc.start();
+    });
+
+    this.bgmGain.connect(this.masterGain);
+  }
+}
+
+const audio = new SoundEngine();
+
+function startExperience() {
+  audio.init();
+  audio.startAmbientMusic();
+  const screen = document.getElementById('start-screen');
+  screen.style.opacity = '0';
+  setTimeout(() => screen.style.display = 'none', 800);
+  initCanvas();
+}
+
+
+/* ==========================================================================
+   LETTER DATA (EXACT USER TEXT - 9 PAGES)
+   ========================================================================== */
+const LETTER_PAGES = [
+  `Pichli baar confess kiya tha... aur shayad tumhe laga hoga ki bas itna hi tha.
+
+But nhi, iss baar thoda himmat karke officially pooch raha hoon...
+
+I LOVE YOU.
+Can I be yours?`,
+
+  `Mujhe nhi pta tumhare mind me mere liye exactly kya h, aur honestly mujhe ye assume bhi nhi karna.
+
+Bas jo mere dil me tha, wo tumse kehna tha.
+
+Agar tum mujhe ek chance dogi, I promise mai tumhari life ko complicated karne nhi, thoda easier banane ki koshish karunga.
+
+Tumhari studies, tumhare goals, tumhari life... sab apni jagah important rahenge.`,
+
+  `Hum daily mil nhi payenge, shayad kabhi-kabhi properly baat bhi nhi ho paaye, but maybe that's okay.
+
+Distance ke bawajood kisi ke liye genuinely present rehna bhi toh possible h.`,
+
+  `Waise ek baat tumhe shayad yaad bhi na ho...
+
+Goldy mosi ne ek baar mujhe bola tha ki you liked me.
+
+Shayad 2019-20 ki baat h, aam ke ped ke paas...`,
+
+  `Us din mai itna nervous ho gaya tha ki ghar chla gaya tha.
+
+But ghar jaake mere left palm pe bas ek hi cheez likhi thi...
+
+I LIKE YOU.`,
+
+  `Aur haan, tumhare ghar ke peeche jo plant h na, jahan tum chair pe pair rkh ke baithti thi...
+
+uske kuch leaves mere paas abhi bhi h.
+
+Jab tumhari yaad aati thi toh pta nhi kyun unhe dekh leta tha.
+
+Thoda weird h, I know 😂 but maybe that's just how I am.`,
+
+  `Baaki mai tumse koi perfect answer expect nhi kar raha.
+
+Bas ek honest answer chahiye.
+
+Jo bhi tum kahogi, mai respect karunga.
+
+No pressure, no forcing.`,
+
+  `Bas iss baar jo dil me tha, sab bol diya.
+
+So... Shreya, can I be yours?
+
+Aur meri loyalty pe doubt mtt karna...
+
+RCB fan hoon, loyalty ka certificate already h. 😭❤️`,
+
+  `Take your time.
+
+Whatever your answer is, I'll respect it.
+
+But for once... I just wanted you to know exactly how I feel.`
+];
+
+let currentLetterPage = 0;
+
+function updateLetterUI() {
+  document.getElementById('letter-content').innerText = LETTER_PAGES[currentLetterPage];
+  document.getElementById('letter-header').innerText = `Page ${currentLetterPage + 1} of 9`;
+  document.getElementById('page-num').innerText = `${currentLetterPage + 1} / 9`;
+
+  document.getElementById('btn-prev').disabled = (currentLetterPage === 0);
+
+  const nextBtn = document.getElementById('btn-next');
+  if (currentLetterPage === LETTER_PAGES.length - 1) {
+    nextBtn.innerText = 'Continue ❤️';
+  } else {
+    nextBtn.innerText = 'Next';
+  }
+}
+
+function prevLetterPage() {
+  if (currentLetterPage > 0) {
+    currentLetterPage--;
+    audio.playPaperRustle();
+    updateLetterUI();
+  }
+}
+
+function nextLetterPage() {
+  if (currentLetterPage < LETTER_PAGES.length - 1) {
+    currentLetterPage++;
+    audio.playPaperRustle();
+    updateLetterUI();
+  } else {
+    // Finish letter -> transition to proposal scene
+    document.getElementById('letter-modal').classList.remove('visible');
+    audio.playPaperRustle();
+    changeScene(SCENES.PROPOSAL);
+  }
+}
+
+
+/* ==========================================================================
+   CANVAS ANIMATION ENGINE & CHARACTER SYSTEM
+   ========================================================================== */
+let canvas, ctx;
+let width, height;
+
+// Scenes Enum
+const SCENES = {
+  HOUSE: 1,
+  BOX_OPEN: 2,
+  MEMORY_WALK: 3,
+  PRANK: 4,
+  LETTER: 5,
+  PROPOSAL: 6,
+  FINAL_CARD: 7,
+  MOUNTAIN_END: 8
+};
+
+let currentScene = SCENES.HOUSE;
+let sceneTime = 0;
+
+// Dynamic States
+let heartTapCount = 0;
+let heartScale = 1;
+let heartCracks = [];
+let particles = [];
+let petals = [];
+let birds = [];
+
+// Boy Character State
+const boy = {
+  x: -100,
+  y: 0,
+  targetX: 0,
+  walkFrame: 0,
+  isWalking: true,
+  expression: 'nervous', // nervous, surprised, confused, embarrassed, happy
+  armAngle: 0,
+  holdingBox: true,
+  kneeling: false,
+  holdingRose: false
+};
+
+// Girl Character State (For Mountain scene)
+const girl = {
+  x: -150,
+  y: 0,
+  walkFrame: 0,
+  isWalking: true
+};
+
+// Camera parallax
+let cameraOffset = { x: 0, y: 0, zoom: 1 };
+let targetCamera = { x: 0, y: 0, zoom: 1 };
+
+function initCanvas() {
+  canvas = document.getElementById('canvas');
+  ctx = canvas.getContext('2d');
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+
+  // Initialize Evasive NO button logic
+  setupEvasiveNoButton();
+
+  // Canvas Tap listener for interactive objects
+  canvas.addEventListener('pointerdown', handleCanvasTap);
+
+  // Setup initial particles
+  for (let i = 0; i < 40; i++) {
+    petals.push(createPetal());
+  }
+
+  requestAnimationFrame(gameLoop);
+}
+
+function resizeCanvas() {
+  width = window.innerWidth;
+  height = window.innerHeight;
+  canvas.width = width * window.devicePixelRatio;
+  canvas.height = height * window.devicePixelRatio;
+  ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+}
+
+function createPetal() {
+  return {
+    x: Math.random() * width,
+    y: Math.random() * height - height,
+    size: 4 + Math.random() * 6,
+    speedY: 1 + Math.random() * 1.5,
+    speedX: Math.sin(Math.random() * Math.PI) * 1,
+    rotation: Math.random() * Math.PI * 2,
+    rotSpeed: (Math.random() - 0.5) * 0.05,
+    color: Math.random() > 0.5 ? '#ffb3c1' : '#ff4d6d'
+  };
+}
+
+/* ==========================================================================
+   RENDERERS & CINEMATIC SCENE LOGIC
+   ========================================================================== */
+
+function changeScene(newScene) {
+  currentScene = newScene;
+  sceneTime = 0;
+
+  // Reset UI Overlays
+  hideText();
+
+  if (currentScene === SCENES.MEMORY_WALK) {
+    boy.x = -80;
+    boy.targetX = width * 0.45;
+    boy.holdingBox = false;
+    boy.isWalking = true;
+    startMemoryTextSequence();
+  } else if (currentScene === SCENES.PRANK) {
+    startPrankSequence();
+  } else if (currentScene === SCENES.LETTER) {
+    currentLetterPage = 0;
+    updateLetterUI();
+    document.getElementById('letter-modal').classList.add('visible');
+  } else if (currentScene === SCENES.PROPOSAL) {
+    boy.kneeling = true;
+    boy.holdingRose = true;
+    boy.expression = 'nervous';
+    showText("I LOVE YOU\nCan I be yours?");
+    setTimeout(() => {
+      document.getElementById('proposal-container').classList.add('visible');
+    }, 1200);
+  } else if (currentScene === SCENES.FINAL_CARD) {
+    document.getElementById('proposal-container').classList.remove('visible');
+    document.getElementById('final-card-modal').classList.add('visible');
+    setTimeout(() => {
+      // Auto transition to final scene after reading card
+      document.getElementById('final-card-modal').classList.remove('visible');
+      changeScene(SCENES.MOUNTAIN_END);
+    }, 7000);
+  } else if (currentScene === SCENES.MOUNTAIN_END) {
+    boy.x = 50;
+    girl.x = 10;
+    boy.kneeling = false;
+    boy.holdingRose = false;
+    boy.isWalking = true;
+    girl.isWalking = true;
+    // Create background birds
+    for (let i = 0; i < 5; i++) {
+      birds.push({
+        x: Math.random() * width,
+        y: 80 + Math.random() * 120,
+        speed: 0.8 + Math.random() * 0.5,
+        wingCycle: Math.random() * Math.PI
+      });
+    }
+  }
+}
+
+function showText(str) {
+  const box = document.getElementById('scene-text-box');
+  const txt = document.getElementById('scene-text');
+  txt.innerText = str;
+  box.classList.add('visible');
+}
+
+function hideText() {
+  document.getElementById('scene-text-box').classList.remove('visible');
+}
+
+/* Memory Walk Sequential Typography */
+function startMemoryTextSequence() {
+  const lines = [
+    { text: "Kuch baatein kehne me...", delay: 1000, duration: 3000 },
+    { text: "...bahut saal lag jaate hain.", delay: 4500, duration: 3000 },
+    { text: "Aur kuch log...", delay: 8000, duration: 3000 },
+    { text: "...pata nahi kab itne special ho jaate hain.", delay: 11500, duration: 4500 }
+  ];
+
+  lines.forEach(item => {
+    setTimeout(() => {
+      if (currentScene === SCENES.MEMORY_WALK) {
+        showText(item.text);
+        setTimeout(() => {
+          if (currentScene === SCENES.MEMORY_WALK) hideText();
+        }, item.duration);
+      }
+    }, item.delay);
+  });
+
+  // Transition to Letter Discovery after sequence
+  setTimeout(() => {
+    if (currentScene === SCENES.MEMORY_WALK) {
+      changeScene(SCENES.PRANK);
+    }
+  }, 17000);
+}
+
+/* Animated Prank Sequence Logic */
+function startPrankSequence() {
+  boy.isWalking = false;
+  boy.expression = 'surprised';
+
+  setTimeout(() => {
+    showText("This letter is not for you...");
+    boy.expression = 'confused';
+    audio.playPrankJingle();
+  }, 1000);
+
+  setTimeout(() => {
+    hideText();
+    boy.expression = 'embarrassed';
+    // Awkward jump animation trick
+    boy.y = -30;
+    setTimeout(() => boy.y = 0, 400);
+  }, 3500);
+
+  setTimeout(() => {
+    showText("Okay okay... 😂");
+  }, 4800);
+
+  setTimeout(() => {
+    showText("I was kidding.");
+  }, 6800);
+
+  setTimeout(() => {
+    showText("This one is actually for you. ❤️");
+    boy.expression = 'happy';
+  }, 8800);
+
+  setTimeout(() => {
+    hideText();
+    changeScene(SCENES.LETTER);
+  }, 11500);
+}
+
+/* Doorbell / Heart Tap Canvas Interactions */
+function handleCanvasTap(e) {
+  const rect = canvas.getBoundingClientRect();
+  const clickX = e.clientX - rect.left;
+  const clickY = e.clientY - rect.top;
+
+  if (currentScene === SCENES.HOUSE) {
+    // Doorbell collision check (around porch area)
+    const doorX = width * 0.65;
+    const doorY = height * 0.45;
+    if (Math.hypot(clickX - (doorX - 45), clickY - (doorY + 20)) < 40) {
+      audio.playDoorbell();
+      // Camera zooms to box
+      setTimeout(() => {
+        changeScene(SCENES.BOX_OPEN);
+        document.getElementById('tap-hint').classList.add('visible');
+      }, 1000);
+    }
+  } else if (currentScene === SCENES.BOX_OPEN) {
+    // Heart tap area (center of screen)
+    const heartX = width / 2;
+    const heartY = height / 2 - 20;
+    if (Math.hypot(clickX - heartX, clickY - heartY) < 100) {
+      heartTapCount++;
+      audio.playHeartbeat();
+
+      // Squash and stretch pulse
+      heartScale = 1.35;
+      heartCracks.push({
+        x: (Math.random() - 0.5) * 40,
+        y: (Math.random() - 0.5) * 40,
+        len: 15 + Math.random() * 20
+      });
+
+      if (heartTapCount === 1) {
+        boy.expression = 'surprised';
+      } else if (heartTapCount === 2) {
+        boy.expression = 'happy';
+      } else if (heartTapCount >= 3) {
+        document.getElementById('tap-hint').classList.remove('visible');
+        audio.playHeartBurst();
+
+        // Spawn bursting light particles
+        for (let i = 0; i < 80; i++) {
+          particles.push({
+            x: width / 2,
+            y: height / 2,
+            vx: (Math.random() - 0.5) * 12,
+            vy: (Math.random() - 0.5) * 12,
+            size: 4 + Math.random() * 8,
+            color: Math.random() > 0.4 ? '#ff4d6d' : '#ffb3c1',
+            life: 1
+          });
+        }
+
+        setTimeout(() => {
+          changeScene(SCENES.MEMORY_WALK);
+        }, 1500);
+      }
+    }
+  }
+}
+
+/* Evasive NO Button Logic */
+function setupEvasiveNoButton() {
+  const btnNo = document.getElementById('btn-no');
+  const moveAway = (e) => {
+    e.preventDefault();
+    const parent = btnNo.parentElement.getBoundingClientRect();
+    const maxX = parent.width - btnNo.offsetWidth;
+    const maxY = 120; // limit vertical shift
+
+    const randomX = (Math.random() - 0.5) * maxX;
+    const randomY = (Math.random() - 0.5) * maxY;
+
+    btnNo.style.left = `${randomX}px`;
+    btnNo.style.top = `${randomY}px`;
+    audio.playTone(300, 'sine', 0.1, 0.2);
+  };
+
+  btnNo.addEventListener('mouseenter', moveAway);
+  btnNo.addEventListener('touchstart', moveAway);
+}
+
+function selectProposal(index) {
+  audio.playTone(523.25, 'triangle', 0.8, 0.4);
+  audio.playHeartBurst();
+  boy.expression = 'happy';
+
+  // Confetti burst
+  for (let i = 0; i < 100; i++) {
+    particles.push({
+      x: width * 0.5,
+      y: height * 0.5,
+      vx: (Math.random() - 0.5) * 15,
+      vy: (Math.random() - 0.5) * 15,
+      size: 5 + Math.random() * 8,
+      color: ['#ff4d6d', '#ffb3c1', '#ff0054', '#ffccd5'][Math.floor(Math.random() * 4)],
+      life: 1
+    });
+  }
+
+  setTimeout(() => {
+    changeScene(SCENES.FINAL_CARD);
+  }, 1200);
+}
+
+
+/* ==========================================================================
+   MAIN GAME / ANIMATION LOOP
+   ========================================================================== */
+function gameLoop() {
+  sceneTime += 0.016;
+  heartScale += (1 - heartScale) * 0.1;
+
+  ctx.clearRect(0, 0, width, height);
+
+  // Smooth camera Lerp
+  cameraOffset.x += (targetCamera.x - cameraOffset.x) * 0.05;
+  cameraOffset.y += (targetCamera.y - cameraOffset.y) * 0.05;
+
+  ctx.save();
+
+  // Render Current Scene Background & Characters
+  switch (currentScene) {
+    case SCENES.HOUSE:
+      drawHouseScene();
+      break;
+    case SCENES.BOX_OPEN:
+      drawBoxOpenScene();
+      break;
+    case SCENES.MEMORY_WALK:
+    case SCENES.PRANK:
+    case SCENES.LETTER:
+    case SCENES.PROPOSAL:
+    case SCENES.FINAL_CARD:
+      drawPathwayScene();
+      break;
+    case SCENES.MOUNTAIN_END:
+      drawMountainScene();
+      break;
+  }
+
+  ctx.restore();
+
+  // Global Particle Overlay (Petals & Sparkles)
+  drawParticles();
+
+  requestAnimationFrame(gameLoop);
+}
+
+
+/* ==========================================================================
+   SCENE 1: HOUSE EXTERIOR WITH PARALLAX & DOORBELL
+   ========================================================================== */
+function drawHouseScene() {
+  // 1. Sky Gradient (Sunset Evening Light - Deep Red & Crimson, NO PURPLE)
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
+  skyGrad.addColorStop(0, '#3a060d');
+  skyGrad.addColorStop(0.4, '#6b0f1a');
+  skyGrad.addColorStop(0.7, '#a11d2a');
+  skyGrad.addColorStop(1, '#e63946');
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, width, height);
+
+  // Sun Glow
+  const sunGrad = ctx.createRadialGradient(width * 0.2, height * 0.45, 10, width * 0.2, height * 0.45, 180);
+  sunGrad.addColorStop(0, '#ffccd5');
+  sunGrad.addColorStop(0.3, 'rgba(230, 57, 70, 0.6)');
+  sunGrad.addColorStop(1, 'transparent');
+  ctx.fillStyle = sunGrad;
+  ctx.beginPath();
+  ctx.arc(width * 0.2, height * 0.45, 180, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 2. Parallax Distant Trees / Silhouette
+  ctx.fillStyle = '#2b0407';
+  ctx.beginPath();
+  ctx.ellipse(width * 0.3, height * 0.7, width * 0.4, 120, 0, 0, Math.PI * 2);
+  ctx.ellipse(width * 0.8, height * 0.72, width * 0.5, 140, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 3. House Exterior
+  const houseX = width * 0.55;
+  const houseY = height * 0.35;
+  const houseW = width * 0.42;
+  const houseH = height * 0.45;
+
+  // Roof
+  ctx.fillStyle = '#4a040b';
+  ctx.beginPath();
+  ctx.moveTo(houseX - 30, houseY);
+  ctx.lineTo(houseX + houseW / 2, houseY - 70);
+  ctx.lineTo(houseX + houseW + 30, houseY);
+  ctx.closePath();
+  ctx.fill();
+
+  // Walls
+  ctx.fillStyle = '#680e1a';
+  ctx.fillRect(houseX, houseY, houseW, houseH);
+
+  // Warm Lit Windows
+  ctx.fillStyle = '#ffb3c1';
+  ctx.shadowColor = '#ffb3c1';
+  ctx.shadowBlur = 15;
+  ctx.fillRect(houseX + 30, houseY + 40, 50, 60);
+  ctx.fillRect(houseX + houseW - 80, houseY + 40, 50, 60);
+  ctx.shadowBlur = 0;
+
+  // Window Frames
+  ctx.strokeStyle = '#3a060d';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(houseX + 30, houseY + 40, 50, 60);
+  ctx.strokeRect(houseX + houseW - 80, houseY + 40, 50, 60);
+
+  // Porch & Door
+  const doorX = houseX + houseW * 0.38;
+  const doorY = houseY + houseH - 120;
+  ctx.fillStyle = '#3a060d';
+  ctx.fillRect(doorX, doorY, 65, 120);
+
+  // Doorbell Button Beside Door
+  const bellX = doorX - 25;
+  const bellY = doorY + 40;
+  ctx.fillStyle = '#ffb3c1';
+  ctx.beginPath();
+  ctx.arc(bellX, bellY, 8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#e63946';
+  ctx.beginPath();
+  ctx.arc(bellX, bellY, 4 + Math.sin(sceneTime * 5), 0, Math.PI * 2);
+  ctx.fill();
+
+  // Ground Pathway
+  const groundY = height * 0.78;
+  ctx.fillStyle = '#1f0205';
+  ctx.fillRect(0, groundY, width, height - groundY);
+
+  ctx.fillStyle = '#3a060d';
+  ctx.beginPath();
+  ctx.moveTo(0, height);
+  ctx.lineTo(doorX + 30, doorY + 120);
+  ctx.lineTo(doorX + 70, doorY + 120);
+  ctx.lineTo(width * 0.8, height);
+  ctx.closePath();
+  ctx.fill();
+
+  // 4. Boy Walking Logic
+  if (boy.isWalking) {
+    boy.targetX = doorX - 70;
+    boy.x += (boy.targetX - boy.x) * 0.03;
+    boy.walkFrame += 0.15;
+    if (Math.abs(boy.targetX - boy.x) < 5) {
+      boy.isWalking = false;
+      showText("Ring the doorbell... 🔔");
+    }
+  }
+
+  drawBoyCharacter(boy.x, groundY - 10, 0.9);
+}
+
+/* ==========================================================================
+   SCENE 2: MYSTERY GIFT BOX & GLOWING HEART INTERACTION
+   ========================================================================== */
+function drawBoxOpenScene() {
+  // Dark romantic gradient background
+  const bgGrad = ctx.createRadialGradient(width / 2, height / 2, 50, width / 2, height / 2, width);
+  bgGrad.addColorStop(0, '#6b0f1a');
+  bgGrad.addColorStop(0.6, '#3a060d');
+  bgGrad.addColorStop(1, '#1a0306');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, width, height);
+
+  const centerX = width / 2;
+  const centerY = height / 2;
+
+  // Gift Box Body
+  const boxW = 140;
+  const boxH = 110;
+
+  // Soft Box Shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.5)';
+  ctx.beginPath();
+  ctx.ellipse(centerX, centerY + 80, 90, 20, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Deep Red Wrapped Box
+  ctx.fillStyle = '#a11d2a';
+  ctx.fillRect(centerX - boxW / 2, centerY, boxW, boxH);
+
+  // Pink Ribbon Vertical & Horizontal
+  ctx.fillStyle = '#ffb3c1';
+  ctx.fillRect(centerX - 12, centerY, 24, boxH);
+
+  // Box Lid (Opened / Angled)
+  ctx.fillStyle = '#c9184a';
+  ctx.fillRect(centerX - boxW / 2 - 10, centerY - 20, boxW + 20, 25);
+
+  // Big Glowing Interactive Heart Rising from Box
+  ctx.save();
+  ctx.translate(centerX, centerY - 30);
+  ctx.scale(heartScale, heartScale);
+
+  // Heart Aura Glow
+  const heartGlow = ctx.createRadialGradient(0, 0, 10, 0, 0, 90);
+  heartGlow.addColorStop(0, 'rgba(255, 77, 109, 0.9)');
+  heartGlow.addColorStop(0.5, 'rgba(230, 57, 70, 0.4)');
+  heartGlow.addColorStop(1, 'transparent');
+  ctx.fillStyle = heartGlow;
+  ctx.beginPath();
+  ctx.arc(0, 0, 90, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Heart Shape
+  ctx.fillStyle = '#ff0054';
+  ctx.beginPath();
+  ctx.moveTo(0, 20);
+  ctx.bezierCurveTo(-45, -20, -55, -60, 0, -85);
+  ctx.bezierCurveTo(55, -60, 45, -20, 0, 20);
+  ctx.fill();
+
+  // Draw Heart Cracks on Taps
+  ctx.strokeStyle = '#ffe5ec';
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  heartCracks.forEach(c => {
+    ctx.beginPath();
+    ctx.moveTo(c.x, c.y);
+    ctx.lineTo(c.x + c.len * 0.6, c.y + c.len);
+    ctx.stroke();
+  });
+
+  ctx.restore();
+
+  // Reacting Boy at Bottom Left
+  drawBoyCharacter(width * 0.2, height * 0.85, 0.75);
+}
+
+/* ==========================================================================
+   SCENE 3 & 4 & 5: PATHWAY (MEMORY WALK / PRANK / LETTER)
+   ========================================================================== */
+function drawPathwayScene() {
+  // Sunset Sky Gradient
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
+  skyGrad.addColorStop(0, '#4a040b');
+  skyGrad.addColorStop(0.5, '#800f2f');
+  skyGrad.addColorStop(0.8, '#c9184a');
+  skyGrad.addColorStop(1, '#ffb3c1');
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, width, height);
+
+  // Distant Mountain Ridges
+  ctx.fillStyle = '#3a060d';
+  ctx.beginPath();
+  ctx.moveTo(0, height * 0.65);
+  ctx.quadraticCurveTo(width * 0.25, height * 0.55, width * 0.5, height * 0.63);
+  ctx.quadraticCurveTo(width * 0.75, height * 0.7, width, height * 0.6);
+  ctx.lineTo(width, height);
+  ctx.lineTo(0, height);
+  ctx.fill();
+
+  // Midground Trees & Warm Street Lamps
+  const groundY = height * 0.75;
+
+  // Lamp Posts
+  [width * 0.2, width * 0.75].forEach(x => {
+    ctx.strokeStyle = '#1a0306';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(x, groundY);
+    ctx.lineTo(x, groundY - 140);
+    ctx.stroke();
+
+    // Lamp Glow
+    const lampGlow = ctx.createRadialGradient(x, groundY - 140, 5, x, groundY - 140, 40);
+    lampGlow.addColorStop(0, '#ffe5ec');
+    lampGlow.addColorStop(0.5, 'rgba(255, 179, 193, 0.5)');
+    lampGlow.addColorStop(1, 'transparent');
+    ctx.fillStyle = lampGlow;
+    ctx.beginPath();
+    ctx.arc(x, groundY - 140, 40, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Winding Pathway
+  ctx.fillStyle = '#2b0407';
+  ctx.fillRect(0, groundY, width, height - groundY);
+
+  ctx.fillStyle = '#4a040b';
+  ctx.beginPath();
+  ctx.moveTo(0, height);
+  ctx.quadraticCurveTo(width * 0.5, groundY + 40, width, height * 0.82);
+  ctx.lineTo(width, height);
+  ctx.closePath();
+  ctx.fill();
+
+  // Boy Character Movement
+  if (boy.isWalking) {
+    boy.x += (boy.targetX - boy.x) * 0.04;
+    boy.walkFrame += 0.15;
+    if (Math.abs(boy.targetX - boy.x) < 2) {
+      boy.isWalking = false;
+    }
+  }
+
+  drawBoyCharacter(boy.x, groundY + 20, 0.85);
+}
+
+/* ==========================================================================
+   SCENE 9: FINAL ANIMATED MOUNTAIN SUNSET (NO TRIANGLES - ORGANIC LAYERS)
+   ========================================================================== */
+function drawMountainScene() {
+  // Rich Sunset Sky
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
+  skyGrad.addColorStop(0, '#2b0407');
+  skyGrad.addColorStop(0.35, '#590d22');
+  skyGrad.addColorStop(0.65, '#a11d2a');
+  skyGrad.addColorStop(0.9, '#e63946');
+  skyGrad.addColorStop(1, '#ffb3c1');
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, width, height);
+
+  // Sun Setting on Horizon
+  const sunY = height * 0.55;
+  const sunGrad = ctx.createRadialGradient(width * 0.5, sunY, 10, width * 0.5, sunY, 200);
+  sunGrad.addColorStop(0, '#fff0f3');
+  sunGrad.addColorStop(0.2, '#ffb3c1');
+  sunGrad.addColorStop(0.6, 'rgba(230, 57, 70, 0.5)');
+  sunGrad.addColorStop(1, 'transparent');
+  ctx.fillStyle = sunGrad;
+  ctx.beginPath();
+  ctx.arc(width * 0.5, sunY, 200, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Layer 1: Distant Organic Mountain Silhouettes (Beziers/Curves)
+  ctx.fillStyle = '#3a050a';
+  ctx.beginPath();
+  ctx.moveTo(0, height * 0.58);
+  ctx.bezierCurveTo(width * 0.15, height * 0.42, width * 0.35, height * 0.5, width * 0.5, height * 0.45);
+  ctx.bezierCurveTo(width * 0.68, height * 0.4, width * 0.85, height * 0.52, width, height * 0.48);
+  ctx.lineTo(width, height);
+  ctx.lineTo(0, height);
+  ctx.fill();
+
+  // Layer 2: Closer Midground Mountain Range
+  ctx.fillStyle = '#250205';
+  ctx.beginPath();
+  ctx.moveTo(0, height * 0.65);
+  ctx.bezierCurveTo(width * 0.2, height * 0.55, width * 0.4, height * 0.68, width * 0.65, height * 0.58);
+  ctx.bezierCurveTo(width * 0.8, height * 0.5, width * 0.9, height * 0.62, width, height * 0.59);
+  ctx.lineTo(width, height);
+  ctx.lineTo(0, height);
+  ctx.fill();
+
+  // Flying Birds Silhouette
+  ctx.strokeStyle = '#ffccd5';
+  ctx.lineWidth = 2;
+  birds.forEach(b => {
+    b.x += b.speed;
+    if (b.x > width + 20) b.x = -20;
+    b.wingCycle += 0.1;
+    const wingY = Math.sin(b.wingCycle) * 6;
+
+    ctx.beginPath();
+    ctx.moveTo(b.x - 10, b.y + wingY);
+    ctx.quadraticCurveTo(b.x - 5, b.y - 5, b.x, b.y);
+    ctx.quadraticCurveTo(b.x + 5, b.y - 5, b.x + 10, b.y + wingY);
+    ctx.stroke();
+  });
+
+  // Layer 3: Foreground Hill Path
+  const groundY = height * 0.78;
+  ctx.fillStyle = '#140103';
+  ctx.beginPath();
+  ctx.moveTo(0, groundY);
+  ctx.quadraticCurveTo(width * 0.5, groundY - 30, width, groundY + 20);
+  ctx.lineTo(width, height);
+  ctx.lineTo(0, height);
+  ctx.fill();
+
+  // Animated Boy & Girl Walking Together Holding Hands
+  if (boy.isWalking) {
+    boy.x += 0.6;
+    girl.x = boy.x - 35;
+    boy.walkFrame += 0.12;
+    girl.walkFrame = boy.walkFrame;
+  }
+
+  // Draw Couple
+  drawGirlCharacter(girl.x, groundY - 15, 0.8);
+  drawBoyCharacter(boy.x, groundY - 15, 0.8);
+
+  // Cinematic Slow Camera Rise Effect
+  if (sceneTime > 4) {
+    cameraOffset.y -= 0.15;
+  }
+}
+
+
+/* ==========================================================================
+   EXPRESSIVE 2D CARTOON CHARACTER DRAWING (ORIGINAL DESIGNS)
+   ========================================================================== */
+
+function drawBoyCharacter(x, y, scale = 1) {
+  ctx.save();
+  ctx.translate(x, y + boy.y);
+  ctx.scale(scale, scale);
+
+  const walkOffset = Math.sin(boy.walkFrame) * 8;
+  const legAngle = Math.sin(boy.walkFrame) * 0.35;
+
+  // Legs / Walking Cycle
+  ctx.strokeStyle = '#2b0407';
+  ctx.lineWidth = 10;
+  ctx.lineCap = 'round';
+
+  if (boy.kneeling) {
+    // Kneeling Pose
+    ctx.beginPath();
+    ctx.moveTo(-10, 40);
+    ctx.lineTo(-25, 75);
+    ctx.lineTo(5, 75);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(10, 40);
+    ctx.lineTo(15, 75);
+    ctx.stroke();
+  } else {
+    // Left Leg
+    ctx.beginPath();
+    ctx.moveTo(-12, 40);
+    ctx.lineTo(-12 - Math.sin(legAngle) * 20, 80);
+    ctx.stroke();
+
+    // Right Leg
+    ctx.beginPath();
+    ctx.moveTo(12, 40);
+    ctx.lineTo(12 + Math.sin(legAngle) * 20, 80);
+    ctx.stroke();
+  }
+
+  // Torso / Sweater (Warm Crimson Pink Tone)
+  ctx.fillStyle = '#c9184a';
+  ctx.beginPath();
+  ctx.roundRect(-22, -10 + (boy.isWalking ? walkOffset * 0.2 : 0), 44, 55, 12);
+  ctx.fill();
+
+  // Head
+  ctx.save();
+  ctx.translate(0, -35 + (boy.isWalking ? walkOffset * 0.3 : 0));
+
+  // Skin Face Tone (Cream Blush)
+  ctx.fillStyle = '#ffdfd3';
+  ctx.beginPath();
+  ctx.arc(0, 0, 24, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Hair (Stylish Brown Fluff)
+  ctx.fillStyle = '#4a150b';
+  ctx.beginPath();
+  ctx.arc(0, -8, 26, Math.PI, Math.PI * 2);
+  ctx.bezierCurveTo(15, -15, 25, -5, 24, 5);
+  ctx.bezierCurveTo(-25, -5, -15, -15, -24, 0);
+  ctx.fill();
+
+  // Expressive Eyes & Eyebrows
+  ctx.fillStyle = '#2b0407';
+  ctx.strokeStyle = '#2b0407';
+  ctx.lineWidth = 2;
+
+  if (boy.expression === 'happy') {
+    // Curved Happy Eyes
+    ctx.beginPath();
+    ctx.arc(-8, -2, 4, Math.PI, Math.PI * 2);
+    ctx.arc(8, -2, 4, Math.PI, Math.PI * 2);
+    ctx.stroke();
+  } else if (boy.expression === 'surprised' || boy.expression === 'confused') {
+    // Big Wide Eyes
+    ctx.beginPath();
+    ctx.arc(-8, -2, 5, 0, Math.PI * 2);
+    ctx.arc(8, -2, 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Raised Eyebrow
+    ctx.beginPath();
+    ctx.moveTo(4, -12);
+    ctx.lineTo(13, -15);
+    ctx.stroke();
+  } else {
+    // Normal / Shy Glance
+    ctx.beginPath();
+    ctx.arc(-7, -2, 3.5, 0, Math.PI * 2);
+    ctx.arc(7, -2, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Eyebrows
+    ctx.beginPath();
+    ctx.moveTo(-12, -8);
+    ctx.lineTo(-4, -8);
+    ctx.moveTo(4, -8);
+    ctx.lineTo(12, -8);
+    ctx.stroke();
+  }
+
+  // Mouth Expressions
+  ctx.beginPath();
+  if (boy.expression === 'happy') {
+    ctx.arc(0, 6, 7, 0, Math.PI);
+  } else if (boy.expression === 'surprised') {
+    ctx.arc(0, 8, 4, 0, Math.PI * 2);
+  } else {
+    ctx.arc(0, 6, 5, 0.2, Math.PI - 0.2);
+  }
+  ctx.stroke();
+
+  // Blush Cheeks
+  ctx.fillStyle = 'rgba(255, 119, 138, 0.4)';
+  ctx.beginPath();
+  ctx.arc(-13, 4, 5, 0, Math.PI * 2);
+  ctx.arc(13, 4, 5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+
+  // Arms & Props (Box / Rose)
+  ctx.strokeStyle = '#c9184a';
+  ctx.lineWidth = 8;
+  if (boy.holdingBox) {
+    // Holding Gift Box
+    ctx.beginPath();
+    ctx.moveTo(-20, 10);
+    ctx.lineTo(0, 25);
+    ctx.lineTo(20, 10);
+    ctx.stroke();
+
+    // Mini Gift Box
+    ctx.fillStyle = '#ff4d6d';
+    ctx.fillRect(-12, 12, 24, 20);
+    ctx.fillStyle = '#ffccd5';
+    ctx.fillRect(-3, 12, 6, 20);
+  } else if (boy.holdingRose) {
+    // Offering Rose
+    ctx.beginPath();
+    ctx.moveTo(10, 15);
+    ctx.lineTo(30, 0);
+    ctx.stroke();
+
+    // Rose Flower
+    ctx.fillStyle = '#ff0054';
+    ctx.beginPath();
+    ctx.arc(32, -2, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#2b0407';
+    ctx.fillRect(28, 5, 3, 12); // Stem
+  } else {
+    // Natural Arm Swing
+    ctx.beginPath();
+    ctx.moveTo(-20, 10);
+    ctx.lineTo(-25 - Math.sin(legAngle) * 15, 35);
+    ctx.moveTo(20, 10);
+    ctx.lineTo(25 + Math.sin(legAngle) * 15, 35);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function drawGirlCharacter(x, y, scale = 1) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+
+  const walkOffset = Math.sin(girl.walkFrame) * 8;
+  const legAngle = Math.sin(girl.walkFrame) * 0.35;
+
+  // Legs
+  ctx.strokeStyle = '#ffdfd3';
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.moveTo(-10, 40);
+  ctx.lineTo(-10 - Math.sin(legAngle) * 15, 78);
+  ctx.moveTo(10, 40);
+  ctx.lineTo(10 + Math.sin(legAngle) * 15, 78);
+  ctx.stroke();
+
+  // Cute Peach Dress
+  ctx.fillStyle = '#ffb3c1';
+  ctx.beginPath();
+  ctx.moveTo(-15, 0);
+  ctx.lineTo(15, 0);
+  ctx.lineTo(28, 48);
+  ctx.lineTo(-28, 48);
+  ctx.closePath();
+  ctx.fill();
+
+  // Head
+  ctx.save();
+  ctx.translate(0, -32 + walkOffset * 0.2);
+
+  // Skin Face
+  ctx.fillStyle = '#ffdfd3';
+  ctx.beginPath();
+  ctx.arc(0, 0, 22, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Hair (Long Flowing Dark Hair)
+  ctx.fillStyle = '#2b0407';
+  ctx.beginPath();
+  ctx.arc(0, -6, 25, Math.PI * 0.8, Math.PI * 2.2);
+  ctx.lineTo(26, 35);
+  ctx.lineTo(15, 40);
+  ctx.lineTo(-15, 40);
+  ctx.lineTo(-26, 35);
+  ctx.fill();
+
+  // Happy Eyes & Smile
+  ctx.strokeStyle = '#2b0407';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(-7, -2, 3.5, Math.PI, Math.PI * 2);
+  ctx.arc(7, -2, 3.5, Math.PI, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(0, 5, 6, 0, Math.PI);
+  ctx.stroke();
+
+  // Soft Blush
+  ctx.fillStyle = 'rgba(255, 77, 109, 0.4)';
+  ctx.beginPath();
+  ctx.arc(-11, 4, 4.5, 0, Math.PI * 2);
+  ctx.arc(11, 4, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+
+  ctx.restore();
+}
+
+/* ==========================================================================
+   PARTICLE & PETAL ANIMATION SYSTEM
+   ========================================================================== */
+function drawParticles() {
+  // Floating Flower Petals
+  petals.forEach((p, idx) => {
+    p.y += p.speedY;
+    p.x += Math.sin(sceneTime + p.y * 0.01) * p.speedX;
+    p.rotation += p.rotSpeed;
+
+    if (p.y > height + 20) {
+      petals[idx] = createPetal();
+    }
+
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.rotation);
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, p.size, p.size * 0.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
+
+  // Dynamic Burst Sparkles
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const pt = particles[i];
+    pt.x += pt.vx;
+    pt.y += pt.vy;
+    pt.life -= 0.02;
+
+    if (pt.life <= 0) {
+      particles.splice(i, 1);
+      continue;
+    }
+
+    ctx.fillStyle = pt.color;
+    ctx.globalAlpha = pt.life;
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, pt.size * pt.life, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+}
+</script>
+</body>
+</html>
+
